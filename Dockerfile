@@ -2,10 +2,11 @@
 
 ARG BASE_REGISTRY=docker.io/library
 ARG RUNTIME_VERSION=12
+ARG VARIANT=standard
 
 # TODO: Replace the base image with your target language runtime image, e.g.:
 #   - ${BASE_REGISTRY}/golang:${RUNTIME_VERSION}-bookworm
-#   - ${BASE_REGISTRY}/node:${RUNTIME_VERSION}-bookworm
+#   - ${BASE_REGISTRY}/node:${RUNTIME_VERSION}-bookworm-slim
 #   - ${BASE_REGISTRY}/debian:bookworm-slim
 FROM ${BASE_REGISTRY}/debian:bookworm-slim
 
@@ -15,6 +16,7 @@ LABEL org.opencontainers.image.source="https://github.com/hsz1273327/devcontaine
 
 ARG TARGETOS
 ARG TARGETARCH
+ARG VARIANT=standard
 ARG APT_MIRROR=""
 ARG USERNAME=dev
 ARG USER_UID=1000
@@ -52,7 +54,8 @@ RUN set -eux; \
 
 # Layer 3: Non-root user, writable cache directories, and git safe.directory
 # TODO: Add language-specific cache ENV vars and directories under /cache if needed.
-ENV CACHE_DIR=/cache \
+ENV IMAGE_VARIANT=${VARIANT} \
+    CACHE_DIR=/cache \
     PATH=/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 RUN set -eux; \

@@ -3,16 +3,17 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: ./scripts/init.sh --repo <repo-name> [--owner <github-owner>] [--tag <example-tag>] [--delete-self]
+Usage: ./scripts/init.sh --repo <repo-name> [--owner <github-owner>] [--tag <example-tag>] [--runtime-arg <arg>] [--delete-self]
 
 Example:
-  ./scripts/init.sh --repo devcontainer-node-electron --tag node22-v0.1.0 --delete-self
+  ./scripts/init.sh --repo devcontainer-python --tag python3.13-v0.1.0 --runtime-arg PYTHON_VERSION --delete-self
 EOF
 }
 
 OWNER="hsz1273327"
 REPO=""
 EXAMPLE_TAG="debian12-v0.1.0"
+RUNTIME_ARG=""
 DELETE_SELF=0
 
 while [ $# -gt 0 ]; do
@@ -27,6 +28,10 @@ while [ $# -gt 0 ]; do
             ;;
         --tag)
             EXAMPLE_TAG="${2:-}"
+            shift 2
+            ;;
+        --runtime-arg)
+            RUNTIME_ARG="${2:-}"
             shift 2
             ;;
         --delete-self)
@@ -51,12 +56,12 @@ if [ -z "${REPO}" ]; then
     exit 1
 fi
 
+# Note: .github/workflows/*.yml are completely generic (driven by image.env and github.repository)
+# and do not need to be modified.
 TARGETS=(
     "Dockerfile"
     "README.md"
     "examples/devcontainer.json"
-    ".github/workflows/verify.yml"
-    ".github/workflows/release.yml"
 )
 
 for file in "${TARGETS[@]}"; do
@@ -71,9 +76,15 @@ for file in "${TARGETS[@]}"; do
     fi
 done
 
+if [ -n "${RUNTIME_ARG}" ] && [ -f "image.env" ]; then
+    sed -i.bak "s|^RUNTIME_BUILD_ARG=.*|RUNTIME_BUILD_ARG=${RUNTIME_ARG}|" image.env
+    rm -f image.env.bak
+    echo "Updated image.env (RUNTIME_BUILD_ARG=${RUNTIME_ARG})"
+fi
+
 if [ "${DELETE_SELF}" -eq 1 ]; then
     rm -rf scripts
     echo "Removed scripts/ directory."
 fi
 
-echo "Initialization complete. Next: customize Dockerfile, test/smoke-lang.sh, and examples/devcontainer.json."
+echo "Initialization complete. No .github/workflows edits needed — customize image.env, Dockerfile, test/smoke-lang.sh, and examples/devcontainer.json."
